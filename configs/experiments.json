@@ -1,0 +1,38 @@
+{
+  "full": {},
+  "iii_1": {
+    "scan": "zigzag",
+    "cache": "off",
+    "ccb": "off"
+  },
+  "iii_2": {
+    "cache": "off",
+    "ccb": "off"
+  },
+  "iii_3": {
+    "cache": "ga",
+    "ccb": "off"
+  },
+  "iii_4": {
+    "cache": "mu",
+    "ccb": "off"
+  },
+  "iii_5": {
+    "ccb": "off"
+  },
+  "iii_6": {
+    "cache": "off"
+  },
+  "iv_2": {
+    "ccb": "attention"
+  },
+  "iv_3": {
+    "ccb": "gw"
+  },
+  "v_1": {
+    "loss": "none"
+  },
+  "v_2": {
+    "loss": "pl"
+  }
+}
