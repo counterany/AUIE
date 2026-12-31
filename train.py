@@ -1,4 +1,4 @@
-"""Train one named experiment on paired RGB images."""
+"""Train one named experiment on paired images."""
 import argparse
 import json
 import random

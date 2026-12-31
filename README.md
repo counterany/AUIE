@@ -85,7 +85,7 @@ python -m unittest tests.test_ablations
 
 ### Training
 
-For UIEB, we use 800 image pairs for training and 90 for testing. Arrange each split as shown below. Each input and reference must have the same filename and dimensions.
+For UIEB, we use 800 image pairs for training and 90 for testing. To match the evaluation split, check the [90 test filenames](configs/uieb_test.txt). Arrange each split as shown below. Each input and reference must have the same filename and dimensions.
 
 ```text
 datasets/UIEB/
@@ -127,7 +127,7 @@ For paired evaluation, add `--ref`. For example, to evaluate at 256 × 256, run
 python infer.py checkpoints/AUIE_UIEB.pth datasets/UIEB/test/raw results/UIEB/256 --ref datasets/UIEB/test/ref --size 256
 ```
 
-With `--size 256`, we resize both the input and its reference using bicubic interpolation. Omit `--size` to evaluate at native resolution. When comparing methods, use the same split and resolution throughout. The [evaluation script](engine/evaluation.py) averages per-image PSNR, SSIM, and LPIPS (AlexNet) over the test set. For U45 and SeaThru, omit `--ref` and use the saved images for separate no-reference evaluation.
+With `--size 256`, we resize the input and reference with OpenCV `INTER_AREA`. We apply min–max normalization across all channels of each input and run the model in BGR order. We compute metrics in RGB against the reference scaled by 1/255, before rounding the prediction for PNG export. Omit `--size` to evaluate at native resolution. When comparing methods, use the same split and resolution throughout. The [evaluation script](engine/evaluation.py) averages per-image PSNR, SSIM, and LPIPS (AlexNet) over the test set. For U45 and SeaThru, omit `--ref` and use the saved images for separate no-reference evaluation.
 
 ### Ablations
 

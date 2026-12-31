@@ -3,8 +3,9 @@ import argparse
 from pathlib import Path
 
 import torch
-from PIL import Image
-from torchvision.transforms.functional import to_tensor, to_pil_image
+from torchvision.transforms.functional import to_pil_image
+
+from data.images import normalize, read_bgr
 
 from models import AUIE
 
@@ -30,22 +31,18 @@ def main():
         metrics = PairedMetrics()
         scores = []
 
-    def read(path):
-        image = Image.open(path).convert("RGB")
-        if args.size:
-            image = image.resize((args.size, args.size), Image.Resampling.BICUBIC)
-        return to_tensor(image).unsqueeze(0).cuda()
-
     count = 0
     for path in sorted(args.images.iterdir()):
         if path.suffix.lower() not in {".png", ".jpg", ".jpeg", ".bmp"}:
             continue
-        pred = model(read(path)).clamp(0, 1)
-        pred = (pred * 255).round() / 255
-        to_pil_image(pred[0].cpu()).save(args.output / (path.name + ".png"))
+        raw = normalize(read_bgr(path, args.size)).unsqueeze(0).cuda()
+        # Run the network in BGR, then score in RGB before PNG quantization.
+        pred = model(raw).flip(1).clamp(0, 1)
+        pixels = (pred[0] * 255).round().byte().cpu()
+        to_pil_image(pixels).save(args.output / (path.name + ".png"))
         count += 1
         if args.ref:
-            ref = read(args.ref / path.name)
+            ref = read_bgr(args.ref / path.name, args.size).flip(0).unsqueeze(0).cuda() / 255
             if pred.shape != ref.shape:
                 raise ValueError(f"Reference size mismatch for {path.name}")
             scores.append(metrics(pred, ref))

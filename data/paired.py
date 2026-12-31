@@ -2,9 +2,9 @@ import random
 
 import torch
 import torch.nn.functional as F
-from PIL import Image
 from torch.utils.data import Dataset
-from torchvision.transforms.functional import to_tensor
+
+from .images import normalize, read_bgr
 
 
 class Pairs(Dataset):
@@ -20,10 +20,10 @@ class Pairs(Dataset):
 
     def __getitem__(self, index):
         path = self.files[index]
-        images = [Image.open(p).convert("RGB") for p in (path, self.refs / path.name)]
-        if images[0].size != images[1].size:
+        images = [read_bgr(p) for p in (path, self.refs / path.name)]
+        if images[0].shape != images[1].shape:
             raise ValueError(f"Different image sizes for {path.name}")
-        pair = torch.stack([to_tensor(im) for im in images])
+        pair = torch.stack(images)
         h, w = pair.shape[-2:]
         pair = F.pad(pair, (0, max(0, 256-w), 0, max(0, 256-h)), mode="replicate")
         y = random.randint(0, max(0, h-256))
@@ -31,4 +31,5 @@ class Pairs(Dataset):
         pair = pair[:, :, y:y+256, x:x+256]
         if random.random() < 0.5:
             pair = pair.flip(-1)
-        return pair.rot90(random.randrange(4), (-2, -1)).unbind()
+        pair = pair.rot90(random.randrange(4), (-2, -1))
+        return normalize(pair[0]), normalize(pair[1])
