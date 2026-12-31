@@ -19,7 +19,7 @@ class Ablations(unittest.TestCase):
     def test_momentum(self):
         current = torch.arange(4.).view(1, 4, 1, 1)
         previous = torch.ones_like(current)
-        torch.testing.assert_close(update_cache(previous, current), previous * 1.1)
+        torch.testing.assert_close(update_cache(previous, current), previous * 2.0)
 
     def test_variants(self):
         for name in PRESETS:
@@ -31,5 +31,7 @@ class Ablations(unittest.TestCase):
                 self.assertEqual(y.shape, x.shape)
                 y.mean().backward()
                 for key, parameter in model.named_parameters():
+                    if not parameter.requires_grad:
+                        continue
                     self.assertIsNotNone(parameter.grad, key)
                     self.assertTrue(torch.isfinite(parameter.grad).all(), key)

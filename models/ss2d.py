@@ -41,7 +41,7 @@ class S2CSS2D(nn.Module):
             cue = current.mean(1, keepdim=True).expand_as(current)
             return self.inter_Cache(cue, current), None
         if cache is None:
-            seed = self.init_Cache(features.flatten(2).transpose(1, 2), features.shape[-2:])
+            seed = self.init_Cache(features.reshape(features.size(0), -1, features.size(1)), features.shape[-2:])
             cache = seed.unflatten(1, (4, -1)).transpose(-1, -2)
         cache = update_cache(cache, current)
         if self.mode == "mu":
@@ -56,11 +56,12 @@ class S2CSS2D(nn.Module):
         projected = torch.einsum("bkdl,kcd->bkcl", paths, self.x_proj_weight)
         rank, n = self.dt_projs_weight.size(-1), self.A_logs.size(-1)
         delta, B, C = projected.split((rank, n, n), dim=2)
-        C, cache = self.readout(features, C.transpose(-1, -2), cache)
+        # Preserve the sequence layout used when training the UIEB checkpoint.
+        C, cache = self.readout(features, C.reshape(batch, 4, -1, n), cache)
         delta = torch.einsum("bkrl,kdr->bkdl", delta, self.dt_projs_weight)
         y = selective_scan_fn(
             paths.flatten(1, 2).float(), delta.contiguous().flatten(1, 2).float(),
-            -self.A_logs.float().exp(), B.float(), C.transpose(-1, -2).contiguous().float(),
+            -self.A_logs.float().exp(), B.float(), C.reshape(batch, 4, n, -1).float(),
             self.Ds.float(), delta_bias=self.dt_projs_bias.float().flatten(), delta_softplus=True,
         )
         merged = merge_paths(y.unflatten(1, (4, inner)), height, width, self.snake)

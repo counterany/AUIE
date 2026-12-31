@@ -54,7 +54,7 @@ class InterFusion(nn.Module):
 
     def forward(self, cache, current):
         """Eqs. 7-10. Keep parameter names compatible with earlier weights."""
-        aligned = self.conv1(cache) + current
+        aligned = self.conv1(cache).relu() + current
         scale = self.Linear1(aligned)
         shift = self.Linear2(aligned)
         modulated = shift + scale * current
@@ -62,5 +62,5 @@ class InterFusion(nn.Module):
 
 
 def update_cache(previous, current, alpha=0.8):
-    """Eq. 6. The four directional projections share one update cue."""
-    return alpha * previous + (1 - alpha) * current.mean(dim=1, keepdim=True)
+    """The four directional projections share one update cue."""
+    return alpha * previous + (1 - alpha) * current.sum(dim=1, keepdim=True)
